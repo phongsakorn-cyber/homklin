@@ -386,6 +386,11 @@
       </div>
 
       <div id="adminDashboard" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <span style="font-size:0.85rem; color:var(--text-muted);">รายการสั่งซื้อทั้งหมดจาก Google Sheets</span>
+          <button type="button" class="btn-sm" onclick="loginAdmin()">🔄 รีเฟรชข้อมูล</button>
+        </div>
+
         <div class="stats-row">
           <div class="stat-card">
             <div style="font-size:0.8rem; color:var(--text-muted);">ออเดอร์ทั้งหมด</div>
@@ -406,7 +411,7 @@
             <thead>
               <tr>
                 <th>รหัสออเดอร์</th>
-                <th>ลูกค้า / เบอร์โทร</th>
+                <th>ลูกค้า / เบอร์โทร / ที่อยู่</th>
                 <th>ไซส์ที่สั่ง</th>
                 <th>ยอดโอน</th>
                 <th>หลักฐานสลิป</th>
@@ -514,14 +519,33 @@
 
       const reader = new FileReader();
       reader.onload = function(evt) {
-        const result = evt.target.result;
-        const preview = document.getElementById('slipPreview');
-        preview.src = result;
-        preview.style.display = 'inline-block';
-        document.getElementById('slipPlaceholder').textContent = 'เปลี่ยนรูปสลิป (คลิก)';
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 1000;
+          let width = img.width;
+          let height = img.height;
 
-        slipMimeType = file.type;
-        slipBase64Data = result.split(',')[1];
+          if (width > MAX_WIDTH) {
+            height = Math.round((height * MAX_WIDTH) / width);
+            width = MAX_WIDTH;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          const preview = document.getElementById('slipPreview');
+          preview.src = compressedDataUrl;
+          preview.style.display = 'inline-block';
+          document.getElementById('slipPlaceholder').textContent = 'เปลี่ยนรูปสลิป (คลิก)';
+
+          slipMimeType = 'image/jpeg';
+          slipBase64Data = compressedDataUrl.split(',')[1];
+        };
+        img.src = evt.target.result;
       };
       reader.readAsDataURL(file);
     }
@@ -559,6 +583,7 @@
       try {
         const res = await fetch(SCRIPT_URL, {
           method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
         const result = await res.json();
@@ -616,8 +641,14 @@
       const tbody = document.getElementById('adminTableBody');
       tbody.innerHTML = orders.map(o => `
         <tr>
-          <td><strong>${o.orderId}</strong></td>
-          <td>${o.fullName}<br><small style="color:var(--text-muted)">${o.phone}</small></td>
+          <td>
+            <strong>${o.orderId}</strong><br>
+            <small style="color:var(--text-muted)">${o.timestamp || ''}</small>
+          </td>
+          <td>
+            <strong>${o.fullName}</strong> (${o.phone})<br>
+            <small style="color:var(--text-muted)">📍 ${o.address || '-'}</small>
+          </td>
           <td>${o.sizeSummary}</td>
           <td style="color:var(--gold)">${Number(o.grandTotal).toLocaleString()} ฿</td>
           <td>
@@ -631,3 +662,126 @@
   </script>
 </body>
 </html>
+2. โค้ด Google Apps Script (Code.gs) ตัวเต็ม
+ก๊อปปี้โค้ดทั้งหมดด้านล่างนี้ไปวางทับใน ส่วนขยาย (Extensions) > Apps Script ของไฟล์ Google Sheets ของคุณได้เลย (แก้แค่ 2 บรรทัดบนสุดคือ SLIP_FOLDER_ID กับ ADMIN_PASSWORD):
+
+JavaScript
+// ================= ตั้งค่าหลังบ้าน (แก้แค่ 2 บรรทัดนี้) =================
+const SLIP_FOLDER_ID = "ใส่_FOLDER_ID_ของ_GOOGLE_DRIVE_ที่นี่"; // นำรหัสท้าย URL ของโฟลเดอร์ Google Drive มาใส่
+const ADMIN_PASSWORD = "ตั้งรหัสผ่านแอดมินที่นี่"; // เช่น 123456
+// ===================================================================
+
+const SHEET_NAME = "Orders";
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(SHEET_NAME);
+    
+    // สร้างแท็บ Orders และหัวตารางอัตโนมัติหากยังไม่มี (ตรงกับ Orders.csv)
+    if (!sheet) {
+      sheet = ss.insertSheet(SHEET_NAME);
+      sheet.appendRow([
+        "วันที่-เวลา", "รหัสออเดอร์", "ชื่อ-นามสกุล", "เบอร์โทร",
+        "ที่อยู่จัดส่ง", "รายการไซส์", "จำนวนรวม (ตัว)",
+        "ค่าเสื้อ (บาท)", "ค่าจัดส่ง (บาท)", "ยอดโอนสุทธิ (บาท)",
+        "ลิงก์สลิปโอนเงิน", "สถานะ"
+      ]);
+    }
+
+    // 1. บันทึกรูปภาพสลิปลง Google Drive
+    let slipUrl = "";
+    if (data.slipBase64) {
+      const folder = DriveApp.getFolderById(SLIP_FOLDER_ID);
+      const decoded = Utilities.base64Decode(data.slipBase64);
+      const ext = (data.slipMimeType && data.slipMimeType.includes("png")) ? "png" : "jpg";
+      const fileName = `${data.orderId}_${data.fullName}.${ext}`;
+      const blob = Utilities.newBlob(decoded, data.slipMimeType || "image/jpeg", fileName);
+      
+      const file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      slipUrl = file.getUrl();
+    }
+
+    // 2. บันทึกข้อมูลลง Google Sheets
+    const now = Utilities.formatDate(new Date(), "Asia/Bangkok", "dd/MM/yyyy HH:mm:ss");
+    sheet.appendRow([
+      now,
+      data.orderId,
+      data.fullName,
+      "'" + data.phone,
+      data.address,
+      data.sizeSummary,
+      Number(data.totalQty),
+      Number(data.shirtTotal),
+      Number(data.shippingFee),
+      Number(data.grandTotal),
+      slipUrl,
+      "รอตรวจสอบ"
+    ]);
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      orderId: data.orderId,
+      slipUrl: slipUrl
+    })).setMimeType(ContentService.MimeType.JSON);
+
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  try {
+    const pwd = e.parameter.password;
+    if (pwd !== ADMIN_PASSWORD) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "unauthorized"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(SHEET_NAME);
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "success",
+        orders: []
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    const rows = sheet.getDataRange().getValues();
+    const orders = [];
+    for (let i = 1; i < rows.length; i++) {
+      if (!rows[i][1]) continue;
+      orders.push({
+        timestamp: rows[i][0],
+        orderId: rows[i][1],
+        fullName: rows[i][2],
+        phone: String(rows[i][3]).replace(/^'/, ''),
+        address: rows[i][4],
+        sizeSummary: rows[i][5],
+        totalQty: rows[i][6],
+        shirtTotal: rows[i][7],
+        shippingFee: rows[i][8],
+        grandTotal: rows[i][9],
+        slipUrl: rows[i][10],
+        status: rows[i][11] || "รอตรวจสอบ"
+      });
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      orders: orders.reverse()
+    })).setMimeType(ContentService.MimeType.JSON);
+
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
