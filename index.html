@@ -426,7 +426,7 @@
 
   <script>
     // ================= ตั้งค่าระบบ =================
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwdINjctOO9baOkJ14LGMZeyru8KXLV9-xC4lf_NlJZPtef4Lg-O0CFL0li6XeRrXIycQ/exec";
+    // หน้านี้ทำงานผ่าน Google Apps Script โดยตรง ไม่ต้องใส่ URL หรือแก้ CORS
     const SHIRT_PRICE = 299;     // ราคาเสื้อต่อตัว (บาท)
     const SHIPPING_FEE = 30;     // ค่าจัดส่ง 30 บาท
     // ==============================================
@@ -580,26 +580,30 @@
         slipMimeType: slipMimeType
       };
 
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        const result = await res.json();
-
-        if (result.status === 'success') {
-          alert(`🎉 สั่งจองและแจ้งชำระเงินสำเร็จ!\nรหัสออเดอร์ของคุณคือ: ${payload.orderId}`);
-          location.reload();
-        } else {
-          alert('เกิดข้อผิดพลาด: ' + result.message);
-        }
-      } catch (err) {
-        alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาตรวจสอบสิทธิ์การ Deploy ของ Google Apps Script (ต้องตั้งเป็น ทุกคน / Anyone)');
-      } finally {
+      if (!payload.fullName || !payload.phone || !payload.address) {
+        alert('กรุณากรอกชื่อ เบอร์โทรศัพท์ และที่อยู่จัดส่งให้ครบถ้วน');
         btn.disabled = false;
         btn.textContent = '✅ ยืนยันการชำระเงินและส่งออเดอร์';
+        return;
       }
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          btn.disabled = false;
+          btn.textContent = '✅ ยืนยันการชำระเงินและส่งออเดอร์';
+          if (result && result.status === 'success') {
+            alert(`🎉 สั่งจองและแจ้งชำระเงินสำเร็จ!\nรหัสออเดอร์ของคุณคือ: ${payload.orderId}`);
+            location.reload();
+          } else {
+            alert('บันทึกออเดอร์ไม่สำเร็จ: ' + ((result && result.message) || 'ไม่ทราบสาเหตุ'));
+          }
+        })
+        .withFailureHandler(function(error) {
+          btn.disabled = false;
+          btn.textContent = '✅ ยืนยันการชำระเงินและส่งออเดอร์';
+          alert('เกิดข้อผิดพลาดจากระบบ: ' + (error && error.message ? error.message : error));
+        })
+        .saveOrder(payload);
     }
 
     // ================= ระบบ Admin หลังบ้าน =================
@@ -614,21 +618,30 @@
       const pwd = document.getElementById('adminPasswordInput').value;
       if (!pwd) return alert('กรุณากรอกรหัสผ่าน');
 
-      try {
-        const res = await fetch(`${SCRIPT_URL}?password=${encodeURIComponent(pwd)}`);
-        const data = await res.json();
+      google.script.run
+        .withSuccessHandler(function(data) {
+          if (!data || data.status === 'unauthorized') {
+            alert('❌ รหัสผ่านแอดมินไม่ถูกต้อง');
+            return;
+          }
+          if (data.status !== 'success') {
+            alert('อ่านข้อมูลไม่สำเร็จ: ' + (data.message || 'ไม่ทราบสาเหตุ'));
+            return;
+          }
+          document.getElementById('adminLoginBox').style.display = 'none';
+          document.getElementById('adminDashboard').style.display = 'block';
+          renderAdminOrders(data.orders || []);
+        })
+        .withFailureHandler(function(error) {
+          alert('เชื่อมต่อข้อมูลแอดมินไม่สำเร็จ: ' + (error && error.message ? error.message : error));
+        })
+        .getOrders(pwd);
+    }
 
-        if (data.status === 'unauthorized') {
-          alert('❌ รหัสผ่านแอดมินไม่ถูกต้อง');
-          return;
-        }
-
-        document.getElementById('adminLoginBox').style.display = 'none';
-        document.getElementById('adminDashboard').style.display = 'block';
-        renderAdminOrders(data.orders || []);
-      } catch (err) {
-        alert('เชื่อมต่อข้อมูลแอดมินไม่สำเร็จ กรุณาตรวจสอบสิทธิ์ Deploy ของ Apps Script');
-      }
+    function escapeHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
+        return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]);
+      });
     }
 
     function renderAdminOrders(orders) {
@@ -642,18 +655,18 @@
       tbody.innerHTML = orders.map(o => `
         <tr>
           <td>
-            <strong>${o.orderId}</strong><br>
-            <small style="color:var(--text-muted)">${o.timestamp || ''}</small>
+            <strong>${escapeHtml(o.orderId)}</strong><br>
+            <small style="color:var(--text-muted)">${escapeHtml(o.timestamp || '')}</small>
           </td>
           <td>
-            <strong>${o.fullName}</strong> (${o.phone})<br>
-            <small style="color:var(--text-muted)">📍 ${o.address || '-'}</small>
+            <strong>${escapeHtml(o.fullName)}</strong> (${escapeHtml(o.phone)})<br>
+            <small style="color:var(--text-muted)">📍 ${escapeHtml(o.address || '-')}</small>
           </td>
-          <td>${o.sizeSummary}</td>
+          <td>${escapeHtml(o.sizeSummary)}</td>
           <td style="color:var(--gold)">${Number(o.grandTotal).toLocaleString()} ฿</td>
           <td>
             ${o.slipUrl && o.slipUrl.startsWith('http')
-              ? `<a href="${o.slipUrl}" target="_blank" class="btn-sm">🖼️ ดูสลิป</a>`
+              ? `<a href="${escapeHtml(o.slipUrl)}" target="_blank" rel="noopener" class="btn-sm">🖼️ ดูสลิป</a>`
               : '-'}
           </td>
         </tr>
@@ -662,126 +675,3 @@
   </script>
 </body>
 </html>
-2. โค้ด Google Apps Script (Code.gs) ตัวเต็ม
-ก๊อปปี้โค้ดทั้งหมดด้านล่างนี้ไปวางทับใน ส่วนขยาย (Extensions) > Apps Script ของไฟล์ Google Sheets ของคุณได้เลย (แก้แค่ 2 บรรทัดบนสุดคือ SLIP_FOLDER_ID กับ ADMIN_PASSWORD):
-
-JavaScript
-// ================= ตั้งค่าหลังบ้าน (แก้แค่ 2 บรรทัดนี้) =================
-const SLIP_FOLDER_ID = "ใส่_FOLDER_ID_ของ_GOOGLE_DRIVE_ที่นี่"; // นำรหัสท้าย URL ของโฟลเดอร์ Google Drive มาใส่
-const ADMIN_PASSWORD = "ตั้งรหัสผ่านแอดมินที่นี่"; // เช่น 123456
-// ===================================================================
-
-const SHEET_NAME = "Orders";
-
-function doPost(e) {
-  try {
-    const data = JSON.parse(e.postData.contents);
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    let sheet = ss.getSheetByName(SHEET_NAME);
-    
-    // สร้างแท็บ Orders และหัวตารางอัตโนมัติหากยังไม่มี (ตรงกับ Orders.csv)
-    if (!sheet) {
-      sheet = ss.insertSheet(SHEET_NAME);
-      sheet.appendRow([
-        "วันที่-เวลา", "รหัสออเดอร์", "ชื่อ-นามสกุล", "เบอร์โทร",
-        "ที่อยู่จัดส่ง", "รายการไซส์", "จำนวนรวม (ตัว)",
-        "ค่าเสื้อ (บาท)", "ค่าจัดส่ง (บาท)", "ยอดโอนสุทธิ (บาท)",
-        "ลิงก์สลิปโอนเงิน", "สถานะ"
-      ]);
-    }
-
-    // 1. บันทึกรูปภาพสลิปลง Google Drive
-    let slipUrl = "";
-    if (data.slipBase64) {
-      const folder = DriveApp.getFolderById(SLIP_FOLDER_ID);
-      const decoded = Utilities.base64Decode(data.slipBase64);
-      const ext = (data.slipMimeType && data.slipMimeType.includes("png")) ? "png" : "jpg";
-      const fileName = `${data.orderId}_${data.fullName}.${ext}`;
-      const blob = Utilities.newBlob(decoded, data.slipMimeType || "image/jpeg", fileName);
-      
-      const file = folder.createFile(blob);
-      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-      slipUrl = file.getUrl();
-    }
-
-    // 2. บันทึกข้อมูลลง Google Sheets
-    const now = Utilities.formatDate(new Date(), "Asia/Bangkok", "dd/MM/yyyy HH:mm:ss");
-    sheet.appendRow([
-      now,
-      data.orderId,
-      data.fullName,
-      "'" + data.phone,
-      data.address,
-      data.sizeSummary,
-      Number(data.totalQty),
-      Number(data.shirtTotal),
-      Number(data.shippingFee),
-      Number(data.grandTotal),
-      slipUrl,
-      "รอตรวจสอบ"
-    ]);
-
-    return ContentService.createTextOutput(JSON.stringify({
-      status: "success",
-      orderId: data.orderId,
-      slipUrl: slipUrl
-    })).setMimeType(ContentService.MimeType.JSON);
-
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({
-      status: "error",
-      message: err.toString()
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function doGet(e) {
-  try {
-    const pwd = e.parameter.password;
-    if (pwd !== ADMIN_PASSWORD) {
-      return ContentService.createTextOutput(JSON.stringify({
-        status: "unauthorized"
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName(SHEET_NAME);
-    if (!sheet) {
-      return ContentService.createTextOutput(JSON.stringify({
-        status: "success",
-        orders: []
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-
-    const rows = sheet.getDataRange().getValues();
-    const orders = [];
-    for (let i = 1; i < rows.length; i++) {
-      if (!rows[i][1]) continue;
-      orders.push({
-        timestamp: rows[i][0],
-        orderId: rows[i][1],
-        fullName: rows[i][2],
-        phone: String(rows[i][3]).replace(/^'/, ''),
-        address: rows[i][4],
-        sizeSummary: rows[i][5],
-        totalQty: rows[i][6],
-        shirtTotal: rows[i][7],
-        shippingFee: rows[i][8],
-        grandTotal: rows[i][9],
-        slipUrl: rows[i][10],
-        status: rows[i][11] || "รอตรวจสอบ"
-      });
-    }
-
-    return ContentService.createTextOutput(JSON.stringify({
-      status: "success",
-      orders: orders.reverse()
-    })).setMimeType(ContentService.MimeType.JSON);
-
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({
-      status: "error",
-      message: err.toString()
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-}
