@@ -283,8 +283,8 @@
         </div>
 
         <div class="spec-chips">
-          <div class="chip">ราคาตัวละ <strong>350 บาท</strong></div>
-          <div class="chip">ไซส์ใหญ่ (4XL-6XL) <strong>390 บาท</strong></div>
+          <div class="chip">ราคาตัวละ <strong>299 บาท</strong></div>
+          <div class="chip">ไซส์ 3XL ขึ้นไป <strong>บวกเพิ่มไซส์ละ 10 บาท</strong> (309 / 319 / 329 / 339 บาท)</div>
           <div class="chip">ทรง <strong>เสื้อโปโลพิมพ์ลาย</strong></div>
           <div class="chip">ไซส์ <strong>SS (34") - 6XL (52")</strong></div>
         </div>
@@ -418,16 +418,16 @@
 
   <script>
     const SIZES = [
-      { code: 'SS', chest: '34"', price: 350 },
-      { code: 'S', chest: '36"', price: 350 },
-      { code: 'M', chest: '38"', price: 350 },
-      { code: 'L', chest: '40"', price: 350 },
-      { code: 'XL', chest: '42"', price: 350 },
-      { code: '2XL', chest: '44"', price: 350 },
-      { code: '3XL', chest: '46"', price: 350 },
-      { code: '4XL', chest: '48"', price: 390 },
-      { code: '5XL', chest: '50"', price: 390 },
-      { code: '6XL', chest: '52"', price: 390 }
+      { code: 'SS', chest: '34"', price: 299 },
+      { code: 'S', chest: '36"', price: 299 },
+      { code: 'M', chest: '38"', price: 299 },
+      { code: 'L', chest: '40"', price: 299 },
+      { code: 'XL', chest: '42"', price: 299 },
+      { code: '2XL', chest: '44"', price: 299 },
+      { code: '3XL', chest: '46"', price: 309 },
+      { code: '4XL', chest: '48"', price: 319 },
+      { code: '5XL', chest: '50"', price: 329 },
+      { code: '6XL', chest: '52"', price: 339 }
     ];
 
     let cart = {};
@@ -438,7 +438,7 @@
       grid.innerHTML = SIZES.map(s => `
         <div class="size-item ${cart[s.code] > 0 ? 'active' : ''}" id="box-${s.code}">
           <div class="size-name">${s.code}</div>
-          <div class="size-chest">อก ${s.chest}</div>
+          <div class="size-chest">อก ${s.chest} • ${s.price} บ.</div>
           <div class="qty-ctrl">
             <button type="button" class="qty-btn" onclick="updateQty('${s.code}', -1)">-</button>
             <span class="qty-val" id="qty-${s.code}">${cart[s.code]}</span>
