@@ -1,410 +1,344 @@
-<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>กรอกข้อมูลสั่งซื้อ</title>
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Prompt', sans-serif;
-    }
+<!-- นำส่วน CSS นี้ไปวางในแท็ก <style> หรือไฟล์ .css ของคุณ -->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
 
-    body {
-      background-color: #130b24;
-      color: #ffffff;
-      display: flex;
-      justify-content: center;
-      padding: 20px 12px;
-      min-height: 100vh;
-    }
+  .order-card {
+    font-family: 'Prompt', sans-serif;
+    background-color: #1c102b;
+    border: 1px solid #3c2659;
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 460px;
+    margin: 20px auto;
+    color: #ffffff;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+  }
 
-    .form-container {
-      width: 100%;
-      max-width: 440px;
-      background: linear-gradient(180deg, #24133d 0%, #170d2b 100%);
-      border: 1px solid #3a235e;
-      border-radius: 16px;
-      padding: 24px 20px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    }
+  .order-card h2 {
+    color: #f4c652;
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0 0 18px 0;
+  }
 
-    h1 {
-      color: #f6cd5c;
-      font-size: 20px;
-      font-weight: 600;
-      margin-bottom: 20px;
-    }
+  .form-group {
+    margin-bottom: 16px;
+  }
 
-    .form-group {
-      margin-bottom: 18px;
-    }
+  .form-group label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: #f1f1f1;
+  }
 
-    label {
-      display: block;
-      font-size: 14px;
-      font-weight: 500;
-      margin-bottom: 8px;
-      color: #f3f0f8;
-    }
+  .req {
+    color: #ff5c5c;
+  }
 
-    .required {
-      color: #ff5b5b;
-      margin-left: 2px;
-    }
+  .form-control {
+    width: 100%;
+    background-color: #130b1e;
+    border: 1px solid #332940;
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: #ffffff;
+    font-family: 'Prompt', sans-serif;
+    font-size: 0.95rem;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.2s;
+  }
 
-    input[type="text"],
-    input[type="tel"],
-    input[type="number"] {
-      width: 100%;
-      background-color: #160f24;
-      border: 1px solid #413254;
-      border-radius: 10px;
-      padding: 12px 14px;
-      color: #ffffff;
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
+  .form-control::placeholder {
+    color: #6c6478;
+  }
 
-    input:focus {
-      border-color: #f6cd5c;
-    }
+  .form-control:focus {
+    border-color: #f4c652;
+  }
 
-    input::placeholder {
-      color: #7b728a;
-    }
+  /* กริดปุ่มเลือกไซส์ */
+  .size-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
 
-    /* ตารางเลือกไซส์เสื้อ 5 คอลัมน์ */
-    .size-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-    }
+  .size-btn {
+    background-color: #161020;
+    border: 1px solid #352b42;
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+    cursor: pointer;
+    color: #ffffff;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
 
-    .size-btn {
-      background-color: #160f24;
-      border: 1px solid #413254;
-      border-radius: 10px;
-      padding: 10px 4px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.2s;
-      user-select: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-    }
+  .size-btn:hover {
+    border-color: #7d62a3;
+  }
 
-    .size-btn:hover {
-      border-color: #8f74b8;
-    }
+  .size-btn.active {
+    background-color: #2f1b4b;
+    border-color: #f4c652;
+    box-shadow: 0 0 8px rgba(244, 198, 82, 0.25);
+  }
 
-    .size-btn.active {
-      border: 1.5px solid #f6cd5c;
-      background-color: #2b1a47;
-      box-shadow: 0 0 10px rgba(246, 205, 92, 0.2);
-    }
+  .size-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
 
-    .size-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: #ffffff;
-    }
+  .size-chest {
+    font-size: 0.7rem;
+    color: #9e96aa;
+    margin-top: 2px;
+  }
 
-    .size-chest {
-      font-size: 10px;
-      color: #b5adc4;
-      margin-top: 2px;
-    }
+  .size-extra {
+    font-size: 0.68rem;
+    color: #f4c652;
+    margin-top: 2px;
+    font-weight: 500;
+  }
 
-    .size-extra {
-      font-size: 9.5px;
-      color: #f6cd5c;
-      font-weight: 500;
-      margin-top: 2px;
-    }
+  .size-hint {
+    font-size: 0.75rem;
+    color: #b5aebf;
+    margin-top: 8px;
+  }
 
-    .helper-text {
-      font-size: 11.5px;
-      color: #c2b8d1;
-      margin-top: 10px;
-      margin-bottom: 12px;
-    }
+  /* กล่องหมายเหตุ */
+  .note-box {
+    background-color: #271b24;
+    border: 1px solid #594136;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 0.82rem;
+    color: #f4c652;
+    margin: 14px 0 16px 0;
+    line-height: 1.5;
+  }
 
-    /* กล่องหมายเหตุสีน้ำตาลทอง */
-    .note-box {
-      background-color: #36252b;
-      border: 1px solid #6b5344;
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 12.5px;
-      color: #f6cd5c;
-      line-height: 1.5;
-      margin-bottom: 18px;
-    }
+  /* แถบค่าขนาดเพิ่มรวม */
+  .extra-summary {
+    background-color: #2f1b4b;
+    border: 1px solid #4a2d73;
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
 
-    /* กล่องสรุปค่าขนาดเพิ่มรวม */
-    .summary-box {
-      background-color: #3a1f63;
-      border: 1px solid #593591;
-      border-radius: 10px;
-      padding: 14px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 14.5px;
-      font-weight: 600;
-      margin-bottom: 18px;
-    }
+  /* กล่อง PDPA */
+  .pdpa-box {
+    background-color: #130b1e;
+    border: 1px solid #332940;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 20px;
+  }
 
-    /* กล่อง PDPA */
-    .pdpa-box {
-      background-color: #160f24;
-      border: 1px solid #413254;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 20px;
-    }
+  .pdpa-title {
+    color: #f4c652;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
 
-    .pdpa-title {
-      color: #f6cd5c;
-      font-size: 12.5px;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
+  .pdpa-text {
+    font-size: 0.75rem;
+    color: #b5aebf;
+    line-height: 1.5;
+    margin: 0 0 12px 0;
+  }
 
-    .pdpa-desc {
-      font-size: 11.5px;
-      color: #cfc8db;
-      line-height: 1.55;
-      margin-bottom: 14px;
-    }
+  .pdpa-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.82rem;
+    color: #ffffff;
+    cursor: pointer;
+    line-height: 1.4;
+  }
 
-    .checkbox-label {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      cursor: pointer;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: #ffffff;
-      line-height: 1.4;
-      margin-bottom: 0;
-    }
+  .pdpa-check input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    accent-color: #f4c652;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
 
-    .checkbox-label input[type="checkbox"] {
-      appearance: none;
-      -webkit-appearance: none;
-      width: 18px;
-      height: 18px;
-      min-width: 18px;
-      background-color: #332c3d;
-      border: 1px solid #5c526b;
-      border-radius: 4px;
-      margin-top: 2px;
-      cursor: pointer;
-      position: relative;
-    }
+  /* ปุ่มส่งคำสั่งซื้อ */
+  .submit-btn {
+    width: 100%;
+    background-color: #f4c652;
+    color: #1c102b;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-family: 'Prompt', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+  }
 
-    .checkbox-label input[type="checkbox"]:checked {
-      background-color: #f6cd5c;
-      border-color: #f6cd5c;
-    }
+  .submit-btn:hover {
+    background-color: #ffd366;
+  }
 
-    .checkbox-label input[type="checkbox"]:checked::after {
-      content: '✔';
-      position: absolute;
-      color: #1a1129;
-      font-size: 12px;
-      font-weight: bold;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-    }
+  .submit-btn:active {
+    transform: scale(0.99);
+  }
+</style>
 
-    /* ปุ่มส่งคำสั่งซื้อ */
-    .submit-btn {
-      width: 100%;
-      background-color: #f6cd5c;
-      color: #1c122e;
-      border: none;
-      border-radius: 12px;
-      padding: 14px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.2s, transform 0.1s;
-    }
+<!-- นำส่วน HTML นี้ไปวางแทนที่ส่วนฟอร์มกรอกข้อมูลเดิม -->
+<div class="order-card">
+  <h2>กรอกข้อมูลสั่งซื้อ</h2>
+  <form id="orderForm">
+    <div class="form-group">
+      <label>ชื่อ-นามสกุล <span class="req">*</span></label>
+      <input type="text" id="fullName" class="form-control" placeholder="เช่น สมชาย ใจดี" required>
+    </div>
 
-    .submit-btn:hover {
-      background-color: #ffd970;
-    }
+    <div class="form-group">
+      <label>บ้านเลขที่ <span class="req">*</span></label>
+      <input type="text" id="address" class="form-control" placeholder="เช่น 99/1 หมู่ 3 ต.... อ.... จ...." required>
+    </div>
 
-    .submit-btn:active {
-      transform: scale(0.99);
-    }
-  </style>
-</head>
-<body>
+    <div class="form-group">
+      <label>เบอร์โทรศัพท์ <span class="req">*</span></label>
+      <input type="tel" id="phone" class="form-control" placeholder="0812345678" required>
+    </div>
 
-  <div class="form-container">
-    <h1>กรอกข้อมูลสั่งซื้อ</h1>
+    <div class="form-group">
+      <label>ไซส์เสื้อ <span class="req">*</span></label>
+      <input type="hidden" id="selectedSize" name="size" required>
+      <input type="hidden" id="extraPerItem" value="0">
 
-    <form id="orderForm">
-      <!-- ชื่อ-นามสกุล -->
-      <div class="form-group">
-        <label for="fullname">ชื่อ-นามสกุล <span class="required">*</span></label>
-        <input type="text" id="fullname" placeholder="เช่น สมชาย ใจดี" required>
-      </div>
-
-      <!-- บ้านเลขที่ -->
-      <div class="form-group">
-        <label for="address">บ้านเลขที่ <span class="required">*</span></label>
-        <input type="text" id="address" placeholder="เช่น 99/1 หมู่ 3 ต.... อ.... จ...." required>
-      </div>
-
-      <!-- เบอร์โทรศัพท์ -->
-      <div class="form-group">
-        <label for="phone">เบอร์โทรศัพท์ <span class="required">*</span></label>
-        <input type="tel" id="phone" placeholder="0812345678" required>
-      </div>
-
-      <!-- ไซส์เสื้อ -->
-      <div class="form-group">
-        <label>ไซส์เสื้อ <span class="required">*</span></label>
-        <div class="size-grid" id="sizeGrid">
-          <div class="size-btn" data-size="SS" data-extra="0">
-            <span class="size-name">SS</span>
-            <span class="size-chest">อก 34"</span>
-          </div>
-          <div class="size-btn" data-size="S" data-extra="0">
-            <span class="size-name">S</span>
-            <span class="size-chest">อก 36"</span>
-          </div>
-          <div class="size-btn" data-size="M" data-extra="0">
-            <span class="size-name">M</span>
-            <span class="size-chest">อก 38"</span>
-          </div>
-          <div class="size-btn" data-size="L" data-extra="0">
-            <span class="size-name">L</span>
-            <span class="size-chest">อก 40"</span>
-          </div>
-          <div class="size-btn" data-size="XL" data-extra="0">
-            <span class="size-name">XL</span>
-            <span class="size-chest">อก 42"</span>
-          </div>
-          <div class="size-btn" data-size="2XL" data-extra="0">
-            <span class="size-name">2XL</span>
-            <span class="size-chest">อก 44"</span>
-          </div>
-          <div class="size-btn" data-size="3XL" data-extra="0">
-            <span class="size-name">3XL</span>
-            <span class="size-chest">อก 46"</span>
-          </div>
-          <div class="size-btn" data-size="4XL" data-extra="10">
-            <span class="size-name">4XL</span>
-            <span class="size-chest">อก 48"</span>
-            <span class="size-extra">+10 บาท</span>
-          </div>
-          <div class="size-btn" data-size="5XL" data-extra="20">
-            <span class="size-name">5XL</span>
-            <span class="size-chest">อก 50"</span>
-            <span class="size-extra">+20 บาท</span>
-          </div>
-          <div class="size-btn" data-size="6XL" data-extra="30">
-            <span class="size-name">6XL</span>
-            <span class="size-chest">อก 52"</span>
-            <span class="size-extra">+30 บาท</span>
-          </div>
+      <div class="size-grid">
+        <div class="size-btn" data-size="SS" data-extra="0">
+          <span class="size-name">SS</span>
+          <span class="size-chest">อก 34"</span>
         </div>
-        <input type="hidden" id="selectedSize" required>
-        <div class="helper-text">ตัวเลขใต้ไซส์ คือรอบอก (นิ้ว)</div>
-      </div>
-
-      <!-- หมายเหตุ -->
-      <div class="note-box">
-        📌 หมายเหตุ: ไซส์ 4XL ขึ้นไปเพิ่มไซส์ละ 10 บาท (4XL +10, 5XL +20, 6XL +30 บาท)
-      </div>
-
-      <!-- จำนวน (ตัว) -->
-      <div class="form-group">
-        <label for="quantity">จำนวน (ตัว) <span class="required">*</span></label>
-        <input type="number" id="quantity" value="1" min="1" required>
-      </div>
-
-      <!-- ค่าขนาดเพิ่มรวม -->
-      <div class="summary-box">
-        <span>ค่าขนาดเพิ่มรวม</span>
-        <span id="extraTotal">0 บาท</span>
-      </div>
-
-      <!-- การคุ้มครองข้อมูลส่วนบุคคล -->
-      <div class="pdpa-box">
-        <div class="pdpa-title">การคุ้มครองข้อมูลส่วนบุคคล</div>
-        <div class="pdpa-desc">
-          เราเก็บชื่อ-นามสกุล บ้านเลขที่ และเบอร์โทรศัพท์ของคุณ เพื่อใช้ยืนยันคำสั่งซื้อ จัดเตรียมและจัดส่ง/นัดรับเสื้อ และติดต่อกลับเรื่องคำสั่งซื้อเท่านั้น ข้อมูลจะเข้าถึงได้เฉพาะผู้ดูแลการสั่งซื้อ ไม่เปิดเผยแก่บุคคลอื่น และจะเก็บเท่าที่จำเป็นจนเสร็จสิ้นการจำหน่าย จากนั้นจะลบหรือทำลาย คุณมีสิทธิ์ขอเข้าถึง แก้ไข หรือลบข้อมูลได้ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 โดยติดต่อผู้จัดทำ
+        <div class="size-btn" data-size="S" data-extra="0">
+          <span class="size-name">S</span>
+          <span class="size-chest">อก 36"</span>
         </div>
-        <label class="checkbox-label">
-          <input type="checkbox" id="pdpaConsent" required>
-          <span>ข้าพเจ้ารับทราบวัตถุประสงค์ข้างต้นและยินยอมให้เก็บ ใช้ ข้อมูลของข้าพเจ้า <span class="required">*</span></span>
-        </label>
+        <div class="size-btn" data-size="M" data-extra="0">
+          <span class="size-name">M</span>
+          <span class="size-chest">อก 38"</span>
+        </div>
+        <div class="size-btn" data-size="L" data-extra="0">
+          <span class="size-name">L</span>
+          <span class="size-chest">อก 40"</span>
+        </div>
+        <div class="size-btn" data-size="XL" data-extra="0">
+          <span class="size-name">XL</span>
+          <span class="size-chest">อก 42"</span>
+        </div>
+        <div class="size-btn" data-size="2XL" data-extra="0">
+          <span class="size-name">2XL</span>
+          <span class="size-chest">อก 44"</span>
+        </div>
+        <div class="size-btn" data-size="3XL" data-extra="0">
+          <span class="size-name">3XL</span>
+          <span class="size-chest">อก 46"</span>
+        </div>
+        <div class="size-btn" data-size="4XL" data-extra="10">
+          <span class="size-name">4XL</span>
+          <span class="size-chest">อก 48"</span>
+          <span class="size-extra">+10 บาท</span>
+        </div>
+        <div class="size-btn" data-size="5XL" data-extra="20">
+          <span class="size-name">5XL</span>
+          <span class="size-chest">อก 50"</span>
+          <span class="size-extra">+20 บาท</span>
+        </div>
+        <div class="size-btn" data-size="6XL" data-extra="30">
+          <span class="size-name">6XL</span>
+          <span class="size-chest">อก 52"</span>
+          <span class="size-extra">+30 บาท</span>
+        </div>
       </div>
+      <div class="size-hint">ตัวเลขใต้ไซส์ คือรอบอก (นิ้ว)</div>
+    </div>
 
-      <!-- ปุ่มส่งคำสั่งซื้อ -->
-      <button type="submit" class="submit-btn">ส่งคำสั่งซื้อ</button>
-    </form>
-  </div>
+    <div class="note-box">
+      📌 หมายเหตุ: ไซส์ 4XL ขึ้นไปเพิ่มไซส์ละ 10 บาท (4XL +10, 5XL +20, 6XL +30 บาท)
+    </div>
 
-  <script>
-    const sizeButtons = document.querySelectorAll('.size-btn');
-    const selectedSizeInput = document.getElementById('selectedSize');
-    const quantityInput = document.getElementById('quantity');
-    const extraTotalDisplay = document.getElementById('extraTotal');
-    const orderForm = document.getElementById('orderForm');
+    <div class="form-group">
+      <label>จำนวน (ตัว) <span class="req">*</span></label>
+      <input type="number" id="quantity" class="form-control" value="1" min="1" required>
+    </div>
 
-    let currentExtraPerItem = 0;
+    <div class="extra-summary">
+      <span>ค่าขนาดเพิ่มรวม</span>
+      <span id="totalExtraDisplay">0 บาท</span>
+    </div>
 
-    // ฟังก์ชันอัปเดตราคาส่วนต่างไซส์พิเศษ
-    function updateExtraTotal() {
-      const qty = parseInt(quantityInput.value) || 0;
-      const total = currentExtraPerItem * (qty > 0 ? qty : 0);
-      extraTotalDisplay.textContent = `${total.toLocaleString()} บาท`;
-    }
+    <div class="pdpa-box">
+      <div class="pdpa-title">การคุ้มครองข้อมูลส่วนบุคคล</div>
+      <p class="pdpa-text">
+        เราเก็บชื่อ-นามสกุล บ้านเลขที่ และเบอร์โทรศัพท์ของคุณ เพื่อใช้ยืนยันคำสั่งซื้อ จัดเตรียมและจัดส่ง/นัดรับเสื้อ และติดต่อกลับเรื่องคำสั่งซื้อเท่านั้น ข้อมูลจะเข้าถึงได้เฉพาะผู้ดูแลการสั่งซื้อ ไม่เปิดเผยแก่บุคคลอื่น และจะเก็บเท่าที่จำเป็นจนเสร็จสิ้นการจำหน่าย จากนั้นจะลบหรือทำลาย คุณมีสิทธิ์ขอเข้าถึง แก้ไข หรือลบข้อมูลได้ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 โดยติดต่อผู้จัดทำ
+      </p>
+      <label class="pdpa-check">
+        <input type="checkbox" id="pdpaConsent" required>
+        <span>ข้าพเจ้ารับทราบวัตถุประสงค์ข้างต้นและยินยอมให้เก็บ ใช้ ข้อมูลของข้าพเจ้า <span class="req">*</span></span>
+      </label>
+    </div>
 
-    // คลิกเลือกไซส์เสื้อ
-    sizeButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        sizeButtons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        selectedSizeInput.value = btn.dataset.size;
-        currentExtraPerItem = parseInt(btn.dataset.extra) || 0;
-        updateExtraTotal();
-      });
+    <button type="submit" class="submit-btn">ส่งคำสั่งซื้อ</button>
+  </form>
+</div>
+
+<!-- ส่วน JavaScript สำหรับเลือกไซส์และคำนวณค่าขนาดเพิ่มอัตโนมัติ -->
+<script>
+  const sizeButtons = document.querySelectorAll('.size-btn');
+  const selectedSizeInput = document.getElementById('selectedSize');
+  const extraPerItemInput = document.getElementById('extraPerItem');
+  const quantityInput = document.getElementById('quantity');
+  const totalExtraDisplay = document.getElementById('totalExtraDisplay');
+
+  function updateExtraTotal() {
+    const extra = parseInt(extraPerItemInput.value) || 0;
+    const qty = parseInt(quantityInput.value) || 1;
+    const total = extra * qty;
+    totalExtraDisplay.textContent = total.toLocaleString() + ' บาท';
+  }
+
+  sizeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      sizeButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedSizeInput.value = btn.dataset.size;
+      extraPerItemInput.value = btn.dataset.extra;
+      updateExtraTotal();
     });
+  });
 
-    // เปลี่ยนจำนวนเสื้อ
-    quantityInput.addEventListener('input', updateExtraTotal);
+  quantityInput.addEventListener('input', updateExtraTotal);
 
-    // ตรวจสอบการส่งฟอร์ม
-    orderForm.addEventListener('submit', (e) => {
+  document.getElementById('orderForm').addEventListener('submit', function(e) {
+    if (!selectedSizeInput.value) {
       e.preventDefault();
-      if (!selectedSizeInput.value) {
-        alert('กรุณาเลือกไซส์เสื้อก่อนส่งคำสั่งซื้อครับ');
-        return;
-      }
-      alert(
-        `บันทึกคำสั่งซื้อเรียบร้อย!\n` +
-        `ชื่อ: ${document.getElementById('fullname').value}\n` +
-        `ไซส์: ${selectedSizeInput.value} จำนวน ${quantityInput.value} ตัว\n` +
-        `ค่าขนาดเพิ่มรวม: ${extraTotalDisplay.textContent}`
-      );
-    });
-  </script>
-
-</body>
-</html>
+      alert('กรุณาเลือกไซส์เสื้อก่อนส่งคำสั่งซื้อครับ');
+    }
+  });
+</script>
