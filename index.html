@@ -628,11 +628,14 @@
               <span class="text-gray-400">${item.address}</span>
             </td>
             <td class="p-4 font-bold text-emerald-400 whitespace-nowrap">${item.totalPrice} บ.</td>
-            <td class="p-4 text-center">
-              <a href="${item.slipUrl}" target="_blank" class="inline-flex items-center gap-1 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs px-3 py-1.5 rounded-lg transition">
-                <span>ดูสลิป</span>
-              </a>
-            </td>
+          <td class="p-4 text-center">
+  ${String(item.slipUrl).startsWith('http') 
+    ? `<a href="${item.slipUrl}" target="_blank" class="inline-flex items-center gap-1 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs px-3 py-1.5 rounded-lg transition">
+         <span>ดูสลิป</span>
+       </a>`
+    : `<span class="text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2.5 py-1 rounded-lg inline-block">ไม่มีรูปสลิป</span>`
+  }
+</td>
           </tr>
         `).join('');
       } catch (err) {
