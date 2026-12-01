@@ -49,11 +49,11 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-amber-400 selection:text-black">
 
-  <!-- แถบเมนูด้านบน + โลโก้วง -->
+  <!-- แถบเมนูด้านบน + โลโก้วง + จุดเช็กสถานะฐานข้อมูล -->
   <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0b0912]/85 backdrop-blur-xl">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-amber-400 via-yellow-500 to-purple-600 shadow-lg shadow-amber-500/25 flex-shrink-0">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full p-0.5 bg-gradient-to-tr from-amber-400 via-yellow-500 to-purple-600 shadow-lg shadow-amber-500/25 flex-shrink-0">
           <img src="logo.png" alt="โลโก้วงดนตรีลูกทุ่งหอมกลิ่นดอกคำใต้" class="w-full h-full object-cover rounded-full bg-[#13111c]">
         </div>
         <div>
@@ -62,10 +62,18 @@
         </div>
       </div>
 
-      <button onclick="openAdmin()" class="flex items-center gap-1.5 text-xs bg-white/5 hover:bg-white/10 text-gray-200 px-4 py-2 rounded-full border border-white/10 transition">
-        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-400"></i>
-        <span>แอดมิน</span>
-      </button>
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- จุดเล็กๆ แสดงสถานะการเชื่อมต่อฐานข้อมูล -->
+        <div id="dbStatusBadge" title="สถานะการเชื่อมต่อฐานข้อมูล Google Sheets" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.03] border border-white/[0.06] text-[10px] sm:text-[11px] text-gray-400 select-none">
+          <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="dbStatusText" class="hidden xs:inline sm:inline">กำลังเชื่อมต่อ...</span>
+        </div>
+
+        <button onclick="openAdmin()" class="flex items-center gap-1.5 text-xs bg-white/5 hover:bg-white/10 text-gray-200 px-3.5 py-2 rounded-full border border-white/10 transition">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>แอดมิน</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -271,7 +279,7 @@
         </div>
       </div>
 
-      <!-- กล่องเลขบัญชีธนาคาร (แก้ไขเลขบัญชีและชื่อบัญชีได้ตรงนี้) -->
+      <!-- กล่องเลขบัญชีธนาคาร -->
       <div class="bg-gradient-to-br from-sky-950/90 to-blue-950/90 border border-sky-400/30 rounded-2xl p-4 my-4 shadow-inner">
         <div class="flex items-center justify-between mb-1">
           <span class="text-xs font-semibold text-sky-300 flex items-center gap-1.5">
@@ -371,8 +379,8 @@
   </footer>
 
   <script>
-    // URL ระบบหลังบ้าน Google Apps Script ของคุณ
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby_nCmtLW6oF4bnRRLb3VnbN53JSGXtM-E7Hj632vXDlnh7oxSntOSEiEgTnaJoOLUwew/exec';
+    // URL ระบบหลังบ้าน Google Apps Script ตัวใหม่ของคุณ
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbypOPVkp65RkAQgL58qskCbRgHgmO-B_9EsWQAKjuBLOmLP-zgQ6FXiaU3BAEUoNBQA5g/exec';
 
     // ตารางราคาไซส์เสื้อ (ตั้งแต่ 3XL บวกเพิ่มทีละ 10 บาท)
     const sizes = [
@@ -387,6 +395,27 @@
       { name: '5XL', chest: '50"', price: 329, qty: 0 },
       { name: '6XL', chest: '52"', price: 339, qty: 0 }
     ];
+
+    // ตรวจสอบการเชื่อมต่อฐานข้อมูลอัตโนมัติเมื่อเปิดหน้าเว็บ
+    async function checkDatabaseConnection() {
+      const dot = document.getElementById('dbStatusDot');
+      const text = document.getElementById('dbStatusText');
+      try {
+        const res = await fetch(SCRIPT_URL);
+        const json = await res.json();
+        if (json.status === 'success') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+          text.innerText = 'เชื่อมต่อแล้ว';
+          text.className = 'text-emerald-400 font-medium';
+        } else {
+          throw new Error('Invalid response');
+        }
+      } catch (err) {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]';
+        text.innerText = 'ไม่เชื่อมต่อ';
+        text.className = 'text-rose-400';
+      }
+    }
 
     function renderSizes() {
       const grid = document.getElementById('sizeGrid');
@@ -573,46 +602,55 @@
     // ฟังก์ชันหน้า Admin
     async function openAdmin() {
       const pass = prompt('กรุณาใส่รหัสผ่านแอดมิน:');
-      if (pass !== 'dkt56120') return alert('รหัสผ่านไม่ถูกต้อง');
+      if (pass !== '1234') return alert('รหัสผ่านไม่ถูกต้อง');
 
       document.getElementById('orderSection').classList.add('hidden');
       document.getElementById('adminSection').classList.remove('hidden');
 
-      const res = await fetch(SCRIPT_URL);
-      const json = await res.json();
-      const tbody = document.getElementById('adminTableBody');
-      
-      let sumShirts = 0, sumMoney = 0;
-      json.data.forEach(item => {
-        sumShirts += parseInt(item.totalQty) || 0;
-        sumMoney += parseInt(String(item.totalPrice).replace(/,/g, '')) || 0;
-      });
+      try {
+        const res = await fetch(SCRIPT_URL);
+        const json = await res.json();
+        const tbody = document.getElementById('adminTableBody');
+        
+        let sumShirts = 0, sumMoney = 0;
+        json.data.forEach(item => {
+          sumShirts += parseInt(item.totalQty) || 0;
+          sumMoney += parseInt(String(item.totalPrice).replace(/,/g, '')) || 0;
+        });
 
-      document.getElementById('statOrders').innerText = `${json.data.length} รายการ`;
-      document.getElementById('statShirts').innerText = `${sumShirts.toLocaleString()} ตัว`;
-      document.getElementById('statMoney').innerText = `${sumMoney.toLocaleString()} บาท`;
+        document.getElementById('statOrders').innerText = `${json.data.length} รายการ`;
+        document.getElementById('statShirts').innerText = `${sumShirts.toLocaleString()} ตัว`;
+        document.getElementById('statMoney').innerText = `${sumMoney.toLocaleString()} บาท`;
 
-      tbody.innerHTML = json.data.map(item => `
-        <tr class="hover:bg-white/5 transition">
-          <td class="p-4 text-xs text-gray-400 whitespace-nowrap">${item.date}</td>
-          <td class="p-4">
-            <div class="font-semibold text-white">${item.name}</div>
-            <div class="text-xs text-gray-400">${item.phone} ${item.lineId !== '-' ? '• Line: ' + item.lineId : ''}</div>
-          </td>
-          <td class="p-4 text-amber-300 font-medium">${item.sizeDetail}</td>
-          <td class="p-4 font-semibold">${item.totalQty} ตัว</td>
-          <td class="p-4 text-xs max-w-xs">
-            <span class="font-medium text-purple-300 block">${item.delivery}</span>
-            <span class="text-gray-400">${item.address}</span>
-          </td>
-          <td class="p-4 font-bold text-emerald-400 whitespace-nowrap">${item.totalPrice} บ.</td>
-          <td class="p-4 text-center">
-            <a href="${item.slipUrl}" target="_blank" class="inline-flex items-center gap-1 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs px-3 py-1.5 rounded-lg transition">
-              <span>ดูสลิป</span>
-            </a>
-          </td>
-        </tr>
-      `).join('');
+        if (json.data.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-gray-400">ยังไม่มีรายการสั่งจองในระบบ</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = json.data.map(item => `
+          <tr class="hover:bg-white/5 transition">
+            <td class="p-4 text-xs text-gray-400 whitespace-nowrap">${item.date}</td>
+            <td class="p-4">
+              <div class="font-semibold text-white">${item.name}</div>
+              <div class="text-xs text-gray-400">${item.phone} ${item.lineId !== '-' ? '• Line: ' + item.lineId : ''}</div>
+            </td>
+            <td class="p-4 text-amber-300 font-medium">${item.sizeDetail}</td>
+            <td class="p-4 font-semibold">${item.totalQty} ตัว</td>
+            <td class="p-4 text-xs max-w-xs">
+              <span class="font-medium text-purple-300 block">${item.delivery}</span>
+              <span class="text-gray-400">${item.address}</span>
+            </td>
+            <td class="p-4 font-bold text-emerald-400 whitespace-nowrap">${item.totalPrice} บ.</td>
+            <td class="p-4 text-center">
+              <a href="${item.slipUrl}" target="_blank" class="inline-flex items-center gap-1 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs px-3 py-1.5 rounded-lg transition">
+                <span>ดูสลิป</span>
+              </a>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        document.getElementById('adminTableBody').innerHTML = `<tr><td colspan="7" class="p-8 text-center text-rose-400">ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบการตั้งค่า Apps Script</td></tr>`;
+      }
     }
 
     function closeAdmin() {
@@ -622,6 +660,7 @@
 
     renderSizes();
     lucide.createIcons();
+    checkDatabaseConnection();
   </script>
 </body>
 </html>
