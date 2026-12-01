@@ -426,7 +426,8 @@
 
   <script>
     // ================= ตั้งค่าระบบ =================
-    // หน้านี้ทำงานผ่าน Google Apps Script โดยตรง ไม่ต้องใส่ URL หรือแก้ CORS
+    // URL เว็บแอป Google Apps Script (Deployment ล่าสุด)
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxpWOb09mePUHc64KsA4Shzs6huS1DCnxb6AWSKZz50ZXyFE3em1HY-OO4keifE-i0hAw/exec';
     const SHIRT_PRICE = 299;     // ราคาเสื้อต่อตัว (บาท)
     const SHIPPING_FEE = 30;     // ค่าจัดส่ง 30 บาท
     // ==============================================
@@ -442,6 +443,32 @@
     let quantities = {};
     let slipBase64Data = "";
     let slipMimeType = "";
+
+
+    // เรียก Apps Script ผ่าน Web App API
+    async function callAppsScript(data) {
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(data),
+        redirect: 'follow'
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const text = await response.text();
+      let result;
+      try { result = JSON.parse(text); }
+      catch (_) { throw new Error('Apps Script ส่งผลลัพธ์กลับมาไม่ใช่ JSON กรุณาตรวจสอบ doPost(e) และการ Deploy'); }
+      return result;
+    }
+
+    async function getOrdersFromAppsScript(password) {
+      const url = APPS_SCRIPT_URL + '?password=' + encodeURIComponent(password);
+      const response = await fetch(url, { method: 'GET', redirect: 'follow' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const text = await response.text();
+      try { return JSON.parse(text); }
+      catch (_) { throw new Error('Apps Script ส่งผลลัพธ์กลับมาไม่ใช่ JSON กรุณาตรวจสอบ doGet(e)'); }
+    }
 
     document.getElementById('unitPriceText').textContent = SHIRT_PRICE;
 
@@ -587,23 +614,21 @@
         return;
       }
 
-      google.script.run
-        .withSuccessHandler(function(result) {
-          btn.disabled = false;
-          btn.textContent = '✅ ยืนยันการชำระเงินและส่งออเดอร์';
-          if (result && result.status === 'success') {
-            alert(`🎉 สั่งจองและแจ้งชำระเงินสำเร็จ!\nรหัสออเดอร์ของคุณคือ: ${payload.orderId}`);
-            location.reload();
-          } else {
-            alert('บันทึกออเดอร์ไม่สำเร็จ: ' + ((result && result.message) || 'ไม่ทราบสาเหตุ'));
-          }
-        })
-        .withFailureHandler(function(error) {
-          btn.disabled = false;
-          btn.textContent = '✅ ยืนยันการชำระเงินและส่งออเดอร์';
-          alert('เกิดข้อผิดพลาดจากระบบ: ' + (error && error.message ? error.message : error));
-        })
-        .saveOrder(payload);
+      try {
+        const result = await callAppsScript(payload);
+        if (result && result.status === 'success') {
+          alert(`🎉 สั่งจองและแจ้งชำระเงินสำเร็จ!\nรหัสออเดอร์ของคุณคือ: ${payload.orderId}`);
+          location.reload();
+        } else {
+          alert('บันทึกออเดอร์ไม่สำเร็จ: ' + ((result && result.message) || 'ไม่ทราบสาเหตุ'));
+        }
+      } catch (error) {
+        alert('ส่งข้อมูลไม่สำเร็จ: ' + (error && error.message ? error.message : error) +
+          '\n\nโปรดตรวจสอบว่า Apps Script มี doPost(e) และ Deploy เป็น Web app แล้ว');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✅ ยืนยันการชำระเงินและส่งออเดอร์';
+      }
     }
 
     // ================= ระบบ Admin หลังบ้าน =================
@@ -618,24 +643,22 @@
       const pwd = document.getElementById('adminPasswordInput').value;
       if (!pwd) return alert('กรุณากรอกรหัสผ่าน');
 
-      google.script.run
-        .withSuccessHandler(function(data) {
-          if (!data || data.status === 'unauthorized') {
-            alert('❌ รหัสผ่านแอดมินไม่ถูกต้อง');
-            return;
-          }
-          if (data.status !== 'success') {
-            alert('อ่านข้อมูลไม่สำเร็จ: ' + (data.message || 'ไม่ทราบสาเหตุ'));
-            return;
-          }
-          document.getElementById('adminLoginBox').style.display = 'none';
-          document.getElementById('adminDashboard').style.display = 'block';
-          renderAdminOrders(data.orders || []);
-        })
-        .withFailureHandler(function(error) {
-          alert('เชื่อมต่อข้อมูลแอดมินไม่สำเร็จ: ' + (error && error.message ? error.message : error));
-        })
-        .getOrders(pwd);
+      try {
+        const data = await getOrdersFromAppsScript(pwd);
+        if (!data || data.status === 'unauthorized') {
+          alert('❌ รหัสผ่านแอดมินไม่ถูกต้อง');
+          return;
+        }
+        if (data.status !== 'success') {
+          alert('อ่านข้อมูลไม่สำเร็จ: ' + (data.message || 'ไม่ทราบสาเหตุ'));
+          return;
+        }
+        document.getElementById('adminLoginBox').style.display = 'none';
+        document.getElementById('adminDashboard').style.display = 'block';
+        renderAdminOrders(data.orders || []);
+      } catch (error) {
+        alert('เชื่อมต่อข้อมูลแอดมินไม่สำเร็จ: ' + (error && error.message ? error.message : error));
+      }
     }
 
     function escapeHtml(value) {
