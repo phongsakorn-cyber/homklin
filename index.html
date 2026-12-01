@@ -45,11 +45,16 @@
       border-color: #f59e0b;
       background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='black' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
     }
+    .admin-checkbox:checked {
+      background-color: #10b981;
+      border-color: #10b981;
+      background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-amber-400 selection:text-black">
 
-  <!-- แถบเมนูด้านบน + โลโก้วง + จุดเช็กสถานะฐานข้อมูล -->
+  <!-- แถบเมนูด้านบน -->
   <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0b0912]/85 backdrop-blur-xl">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3">
@@ -307,16 +312,22 @@
   </div>
 
   <!-- หน้า ADMIN ดูยอดสั่งซื้อ -->
-  <section id="adminSection" class="max-w-6xl mx-auto px-4 py-8 w-full hidden">
+  <section id="adminSection" class="max-w-7xl mx-auto px-4 py-8 w-full hidden">
     <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
       <div>
         <h2 class="text-2xl font-bold gold-gradient-text">📊 ระบบแอดมิน: รายการสั่งจองเสื้อ</h2>
-        <p class="text-xs text-gray-400">ข้อมูลเชื่อมตรงกับ Google Sheets และสามารถกดดูรูปสลิปได้ทันที</p>
+        <p class="text-xs text-gray-400">ติ๊กอัปเดตสถานะการแพ็คของ/จัดส่ง และจัดการลบรายการได้ทันที</p>
       </div>
-      <button onclick="closeAdmin()" class="bg-white/10 hover:bg-white/15 px-4 py-2 rounded-xl text-sm flex items-center gap-1.5 transition">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i>
-        <span>กลับหน้าสั่งจอง</span>
-      </button>
+      <div class="flex items-center gap-2">
+        <button onclick="loadAdminData()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>รีเฟรชข้อมูล</span>
+        </button>
+        <button onclick="closeAdmin()" class="bg-white/10 hover:bg-white/15 px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>กลับหน้าสั่งจอง</span>
+        </button>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -346,10 +357,12 @@
               <th class="p-4">วิธีรับ / ที่อยู่จัดส่ง</th>
               <th class="p-4">ยอดโอน</th>
               <th class="p-4 text-center">สลิป</th>
+              <th class="p-4 text-center">สถานะการดำเนินงาน</th>
+              <th class="p-4 text-center">จัดการ</th>
             </tr>
           </thead>
           <tbody id="adminTableBody" class="divide-y divide-white/5 text-gray-300">
-            <tr><td colspan="7" class="p-8 text-center text-gray-400">กำลังโหลดข้อมูล...</td></tr>
+            <tr><td colspan="9" class="p-8 text-center text-gray-400">กำลังโหลดข้อมูล...</td></tr>
           </tbody>
         </table>
       </div>
@@ -361,7 +374,6 @@
   </footer>
 
   <script>
-    // *** วาง URL เว็บแอปอันใหม่ที่ได้จากขั้นตอนที่ 1 ข้อ 8 ตรงนี้ ***
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw5DzkDlwxUZFMmFwcdLl8t85XqZMXfQQLtvWfptHHHCG7bcCwPytwCSX-tUEGoIio-/exec';
 
     const sizes = [
@@ -587,17 +599,22 @@
       reader.readAsDataURL(fileInput.files[0]);
     }
 
-    async function openAdmin() {
+    function openAdmin() {
       const pass = prompt('กรุณาใส่รหัสผ่านแอดมิน:');
       if (pass !== 'dkt56120') return alert('รหัสผ่านไม่ถูกต้อง');
 
       document.getElementById('orderSection').classList.add('hidden');
       document.getElementById('adminSection').classList.remove('hidden');
+      loadAdminData();
+    }
+
+    async function loadAdminData() {
+      const tbody = document.getElementById('adminTableBody');
+      tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-gray-400">กำลังโหลดข้อมูล...</td></tr>`;
 
       try {
         const res = await fetch(SCRIPT_URL);
         const json = await res.json();
-        const tbody = document.getElementById('adminTableBody');
         
         let sumShirts = 0, sumMoney = 0;
         json.data.forEach(item => {
@@ -610,36 +627,118 @@
         document.getElementById('statMoney').innerText = `${sumMoney.toLocaleString()} บาท`;
 
         if (json.data.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-gray-400">ยังไม่มีรายการสั่งจองในระบบ</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-gray-400">ยังไม่มีรายการสั่งจองในระบบ</td></tr>`;
           return;
         }
 
-        tbody.innerHTML = json.data.map(item => `
-          <tr class="hover:bg-white/5 transition">
+        tbody.innerHTML = json.data.map(item => {
+          const st = String(item.status || '');
+          const isPacked = st.includes('แพ็คแล้ว') || st.includes('จัดส่งแล้ว');
+          const isShipped = st.includes('จัดส่งแล้ว');
+
+          return `
+          <tr class="hover:bg-white/5 transition ${isShipped ? 'bg-emerald-950/15' : ''}">
             <td class="p-4 text-xs text-gray-400 whitespace-nowrap">${item.date}</td>
             <td class="p-4">
               <div class="font-semibold text-white">${item.name}</div>
               <div class="text-xs text-gray-400">${item.phone} ${item.lineId !== '-' ? '• Line: ' + item.lineId : ''}</div>
             </td>
             <td class="p-4 text-amber-300 font-medium">${item.sizeDetail}</td>
-            <td class="p-4 font-semibold">${item.totalQty} ตัว</td>
+            <td class="p-4 font-semibold whitespace-nowrap">${item.totalQty} ตัว</td>
             <td class="p-4 text-xs max-w-xs">
               <span class="font-medium text-purple-300 block">${item.delivery}</span>
               <span class="text-gray-400">${item.address}</span>
             </td>
             <td class="p-4 font-bold text-emerald-400 whitespace-nowrap">${item.totalPrice} บ.</td>
-          <td class="p-4 text-center">
-  ${String(item.slipUrl).startsWith('http') 
-    ? `<a href="${item.slipUrl}" target="_blank" class="inline-flex items-center gap-1 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs px-3 py-1.5 rounded-lg transition">
-         <span>ดูสลิป</span>
-       </a>`
-    : `<span class="text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2.5 py-1 rounded-lg inline-block">ไม่มีรูปสลิป</span>`
-  }
-</td>
+            <td class="p-4 text-center">
+              ${String(item.slipUrl).startsWith('http') 
+                ? `<a href="${item.slipUrl}" target="_blank" class="inline-flex items-center gap-1 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs px-3 py-1.5 rounded-lg transition whitespace-nowrap">
+                     <span>ดูสลิป</span>
+                   </a>`
+                : `<span class="text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2.5 py-1 rounded-lg inline-block whitespace-nowrap">ไม่มีรูปสลิป</span>`
+              }
+            </td>
+            <td class="p-4">
+              <div class="flex flex-col gap-1.5 min-w-[125px]">
+                <label class="flex items-center gap-2 cursor-pointer text-xs select-none">
+                  <input type="checkbox" id="pack_${item.rowId}" ${isPacked ? 'checked' : ''} onchange="updateOrderStatus(${item.rowId})" class="admin-checkbox w-4 h-4 rounded border border-gray-500 bg-transparent appearance-none cursor-pointer transition">
+                  <span class="${isPacked ? 'text-amber-300 font-medium' : 'text-gray-400'}">แพ็คของแล้ว</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer text-xs select-none">
+                  <input type="checkbox" id="ship_${item.rowId}" ${isShipped ? 'checked' : ''} onchange="updateOrderStatus(${item.rowId})" class="admin-checkbox w-4 h-4 rounded border border-gray-500 bg-transparent appearance-none cursor-pointer transition">
+                  <span class="${isShipped ? 'text-emerald-400 font-medium' : 'text-gray-400'}">จัดส่งแล้ว</span>
+                </label>
+              </div>
+            </td>
+            <td class="p-4 text-center">
+              <button onclick="deleteOrder(${item.rowId}, '${item.name.replace(/'/g, "\\'")}')" title="ลบรายการนี้" class="inline-flex items-center gap-1 bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 border border-rose-500/30 text-xs px-2.5 py-1.5 rounded-lg transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>ลบ</span>
+              </button>
+            </td>
           </tr>
-        `).join('');
+        `}).join('');
+        lucide.createIcons();
       } catch (err) {
-        document.getElementById('adminTableBody').innerHTML = `<tr><td colspan="7" class="p-8 text-center text-rose-400">ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบการตั้งค่า Apps Script</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-rose-400">ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบการตั้งค่า Apps Script</td></tr>`;
+      }
+    }
+
+    async function updateOrderStatus(rowId) {
+      const packEl = document.getElementById(`pack_${rowId}`);
+      const shipEl = document.getElementById(`ship_${rowId}`);
+
+      // หากติ๊กจัดส่งแล้ว ให้ติ๊กแพ็คของแล้วอัตโนมัติ
+      if (shipEl.checked && !packEl.checked) {
+        packEl.checked = true;
+      }
+
+      let newStatus = 'รอแพ็คของ';
+      if (shipEl.checked) {
+        newStatus = 'แพ็คแล้ว / จัดส่งแล้ว';
+      } else if (packEl.checked) {
+        newStatus = 'แพ็คแล้ว';
+      }
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'updateStatus',
+            rowId: rowId,
+            status: newStatus
+          })
+        });
+        const result = await res.json();
+        if (result.status !== 'success') {
+          alert('❌ อัปเดตสถานะไม่สำเร็จ: ' + result.message);
+        }
+      } catch (err) {
+        alert('❌ เกิดข้อผิดพลาดในการบันทึกสถานะ');
+      }
+    }
+
+    async function deleteOrder(rowId, custName) {
+      if (!confirm(`⚠️ ยืนยันการลบออเดอร์ของ "${custName}" ออกจากระบบถาวรใช่หรือไม่?`)) return;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'deleteOrder',
+            rowId: rowId
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          loadAdminData();
+        } else {
+          alert('❌ ลบรายการไม่สำเร็จ: ' + result.message);
+        }
+      } catch (err) {
+        alert('❌ เกิดข้อผิดพลาดในการลบข้อมูล');
       }
     }
 
